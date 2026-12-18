@@ -1,0 +1,78 @@
+{
+  "config_version": "2026-12-14.v1",
+  "_note": "Thresholds by sector and posture. A sector block lists only what it changes; everything else comes from 'default'.",
+  "postures": ["Green", "Yellow", "Red"],
+  "sectors": {
+    "default": {
+      "altman_zpp_min": {"Green": 1.1, "Yellow": 1.3, "Red": 1.6},
+      "interest_coverage_min": {"Green": 1.5, "Yellow": 2.0, "Red": 3.0},
+      "neg_fcf_years_kill": {"Green": 3, "Yellow": 3, "Red": 2},
+      "dilution_max_pct": {"Green": 10.0, "Yellow": 8.0, "Red": 5.0},
+      "stress_revenue_cut_pct": {"Green": 10.0, "Yellow": 15.0, "Red": 20.0},
+      "stress_margin_cut_pp": {"Green": 2.0, "Yellow": 3.0, "Red": 4.0},
+      "stress_coverage_min": {"Green": 1.0, "Yellow": 1.0, "Red": 1.25},
+      "piotroski_sev1_max": {"Green": 5, "Yellow": 5, "Red": 6},
+      "piotroski_sev2_max": {"Green": 3, "Yellow": 3, "Red": 4},
+      "accruals_sev1_pct": {"Green": 5.0, "Yellow": 5.0, "Red": 4.0},
+      "accruals_sev2_pct": {"Green": 10.0, "Yellow": 10.0, "Red": 8.0},
+      "revenue_growth_sev1_pct": {"Green": 0.0, "Yellow": 0.0, "Red": 2.0},
+      "revenue_growth_sev2_pct": {"Green": -10.0, "Yellow": -10.0, "Red": -5.0},
+      "current_ratio_sev1": {"Green": 1.0, "Yellow": 1.1, "Red": 1.2},
+      "current_ratio_sev2": {"Green": 0.8, "Yellow": 0.9, "Red": 1.0},
+      "debt_to_equity_sev1": {"Green": 1.5, "Yellow": 1.25, "Red": 1.0},
+      "debt_to_equity_sev2": {"Green": 3.0, "Yellow": 2.5, "Red": 2.0}
+    },
+    "healthcare": {
+      "dilution_max_pct": {"Green": 12.0, "Yellow": 10.0, "Red": 6.0}
+    }
+  },
+  "decision": {
+    "pass_max_flag_points": 2,
+    "conditional_max_flag_points": 4
+  },
+  "macro": {
+    "_note": "Rules that turn FRED data into the weekly posture. Count of warnings: >= red_at -> Red, >= yellow_at -> Yellow, else Green.",
+    "sahm_warning_at": 0.5,
+    "hy_spread_warning_level": 5.0,
+    "hy_spread_warning_3m_rise": 1.0,
+    "inflation_warning_yoy": 3.5,
+    "yellow_at_warnings": 1,
+    "red_at_warnings": 3
+  },
+  "sector_sic_ranges": {
+    "healthcare": [
+      [2830, 2836],
+      [3841, 3851],
+      [5122, 5122],
+      [8000, 8099]
+    ],
+    "financials": [
+      [6000, 6799]
+    ]
+  },
+  "roadmap": [
+    "Financials (banks/insurers) are out of scope for v1: Altman and coverage tests don't fit their balance sheets.",
+    "Public-market hurdle (stock expected return vs. S&P forward return) is not built yet."
+  ],
+  "help": {
+    "altman_zpp_min": ["Knockout", "Altman Z'' minimum", "Bankruptcy-risk score from the balance sheet. Below ~1.1 = distress zone in Altman's research. Higher = stricter."],
+    "interest_coverage_min": ["Knockout", "Interest coverage minimum (x)", "EBIT ÷ interest expense. 2.0 means profit must be at least 2× the interest bill."],
+    "neg_fcf_years_kill": ["Knockout", "Cash burn: years of negative FCF", "Fail if free cash flow was negative this many years in a row AND debt went up."],
+    "dilution_max_pct": ["Knockout", "Max share dilution per year (%)", "How much the diluted share count may grow in one year."],
+    "stress_revenue_cut_pct": ["Knockout", "Stress test: revenue drop (%)", "How hard the downturn scenario hits revenue."],
+    "stress_margin_cut_pp": ["Knockout", "Stress test: margin drop (pp)", "Operating margin falls by this many percentage points in the scenario."],
+    "stress_coverage_min": ["Knockout", "Stress test: min coverage (x)", "After the shock, EBIT must still cover interest this many times."],
+    "piotroski_sev1_max": ["Warning", "Piotroski: 1 pt if score ≤", "Quality score 0–9. At or below this = 1 warning point."],
+    "piotroski_sev2_max": ["Warning", "Piotroski: 2 pts if score ≤", "At or below this = 2 warning points."],
+    "accruals_sev1_pct": ["Warning", "Accruals: 1 pt above (% of assets)", "(Net income − operating cash flow) ÷ assets. High = profit not backed by cash."],
+    "accruals_sev2_pct": ["Warning", "Accruals: 2 pts at/above (%)", ""],
+    "revenue_growth_sev1_pct": ["Warning", "Revenue growth: 1 pt below (%)", "Year-over-year revenue change."],
+    "revenue_growth_sev2_pct": ["Warning", "Revenue growth: 2 pts at/below (%)", ""],
+    "current_ratio_sev1": ["Warning", "Current ratio: 1 pt below", "Current assets ÷ current liabilities. Below 1 = more due within a year than liquid assets."],
+    "current_ratio_sev2": ["Warning", "Current ratio: 2 pts at/below", ""],
+    "debt_to_equity_sev1": ["Warning", "Debt/equity: 1 pt above (x)", "Long-term debt ÷ book equity."],
+    "debt_to_equity_sev2": ["Warning", "Debt/equity: 2 pts at/above (x)", ""],
+    "pass_max_flag_points": ["Verdict", "PASS if warning points ≤", "Total warning points allowed for a clean PASS."],
+    "conditional_max_flag_points": ["Verdict", "CONDITIONAL if points ≤", "Above this = FAIL even without a knockout."]
+  }
+}

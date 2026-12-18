@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+data/cache/
+results/
+.env
+.DS_Store
+portfolio/
+data/macro/
