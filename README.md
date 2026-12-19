@@ -1,4 +1,4 @@
-# Stock Gate
+# Siftwise — free stock screener from SEC filings
 
 A rules-based first-look screen for US public equities. It answers one question before anyone spends hours on a stock pitch: **is this stock even worth analyzing?**
 
@@ -50,7 +50,7 @@ Health checks answer "could this company get into trouble?". Two extra sections 
   Result: ATTRACTIVE / FAIR / EXPENSIVE. This is a separate tag; it never changes the PASS/FAIL verdict.
 - **Events**: next earnings date, how the stock moved around the last 8 reports (2-day window), how often EPS beat
   estimates, the latest headlines (Yahoo, falling back to Google News RSS) and the company's latest 8-K filings to the SEC with plain-English labels. It shows how big the swing usually is, not which way the next one will go.
-- **AI news brief (optional)**: with `ANTHROPIC_API_KEY` (Claude) or `GEMINI_API_KEY` (Gemini) set, a button writes a neutral 2-3 sentence summary of those headlines and filings, plus which Stock Gate checks the news could touch in the next 10-K. It is told not to predict prices or give buy/sell calls. No key, no brief.
+- **AI news brief (optional)**: with `ANTHROPIC_API_KEY` (Claude) or `GEMINI_API_KEY` (Gemini) set, a button writes a neutral 2-3 sentence summary of those headlines and filings, plus which Siftwise checks the news could touch in the next 10-K. It is told not to predict prices or give buy/sell calls. No key, no brief.
 
 ## Layout
 
@@ -70,7 +70,7 @@ Yahoo. Either way the *Data & sources* tab labels every number with where it cam
 - Prices, earnings dates and headlines come from Yahoo Finance via `yfinance` (free, unofficial, may break). If it fails, the health screen still runs.
 
 - **Source.** All fundamentals come from the company's own 10-K filings on SEC EDGAR via the XBRL API. Each company page links to the actual 10-K, so any number can be checked by eye.
-- **Reported vs. estimated.** When a filing doesn't contain a line, Stock Gate estimates it and marks it with **≈**:
+- **Reported vs. estimated.** When a filing doesn't contain a line, Siftwise estimates it and marks it with **≈**:
   - EBIT, when there is no operating-income line (e.g. Johnson & Johnson): pre-tax income + interest expense. One-off gains or losses in pre-tax income can distort this estimate.
   - Gross profit: revenue − cost of revenue.
   - Total liabilities: total assets − equity.

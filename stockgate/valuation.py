@@ -1,7 +1,7 @@
 """Valuation: is the stock cheap or expensive for what it earns?
 
 Prices come from Yahoo Finance via yfinance (free, no key; cached for the day).
-Everything else comes from the 10-K numbers Stock Gate already has.
+Everything else comes from the 10-K numbers Siftwise already has.
 
 The comparison with the S&P 500 is deliberately simple and transparent:
 

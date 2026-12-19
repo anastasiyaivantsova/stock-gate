@@ -18,7 +18,7 @@ from .metrics import TAGS, derive
 
 CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "cache"
 
-# Stock Gate line item -> Yahoo row names (first match wins)
+# Siftwise line item -> Yahoo row names (first match wins)
 ROWS = {
     "revenue": ["Total Revenue", "Operating Revenue"],
     "cost_of_revenue": ["Cost Of Revenue", "Reconciled Cost Of Revenue"],

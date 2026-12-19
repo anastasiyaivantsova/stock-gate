@@ -1,4 +1,4 @@
-"""Stock Gate — first-look screen for public equities.
+"""Siftwise — first-look screen for public equities.
 
 Run:  streamlit run app.py
 """
@@ -30,13 +30,14 @@ from stockgate.macro import SERIES, get_snapshot
 from stockgate.valuation import hurdle_parts
 from stockgate import ai_brief
 from stockgate import peers as pr
+from stockgate.resolve import resolve_input
 from stockgate import edgar
 from stockgate import portfolio as pf
 from stockgate.metrics import annual_table
 from stockgate.overrides import TAG_OPTIONS, TARGETS, add_override, load_overrides, override_stats, tag_counts
 from stockgate.screen import RESULTS_PATH, base_week, run_screen, screen_ticker, week_id
 
-st.set_page_config(page_title="Stock Gate", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Siftwise — Free Stock Screener from SEC Filings", layout="wide", initial_sidebar_state="collapsed")
 cfg = Config()
 
 # One muted palette for every status: (text, background, border)
@@ -154,7 +155,7 @@ with st.sidebar:
 # ---------------- header ----------------
 HOW_TO = """
 **How to use it**
-1. Type one or more tickers (e.g. `JNJ, ABT`) and your email, then press **Run screen**.
+1. Type tickers or company names (e.g. `JNJ, apple, eli lilly`) and your email, then press **Run screen**.
 2. Read the verdict cards: **PASS** (worth a deeper look), **CONDITIONAL** (look, but know the weak spots),
    **FAIL** (a knockout check failed).
 3. Pick a company under **Details** for the full picture, or open **Compare** to see them side by side.
@@ -179,7 +180,7 @@ Tip: type `DEMO` to add two made-up example companies (one healthy, one failing)
 """
 h1, h2 = st.columns([5, 1], vertical_alignment="top")
 h1.markdown("<div class='sg-eyebrow'>Equity research · first-look screen</div>"
-            "<div class='sg-title'>Stock Gate</div>"
+            "<div class='sg-title'>Siftwise</div>"
             "<div class='sg-sub'>Is this stock even worth analyzing? One failed knockout check ends the review, "
             "warning signs add up, and gaps in the data count against the stock. Not investment advice.</div>",
             unsafe_allow_html=True)
@@ -575,7 +576,7 @@ def data_tab(r):
     st.dataframe(table, width="stretch")
     st.caption("“10-K: TagName” = reported by the company. “Yahoo Finance” = backup source used because the "
                "filing doesn't tag that line (or the company doesn't file with the SEC). “≈ estimated” = "
-               "calculated by Stock Gate. “not in filing / not available” = no source has it.")
+               "calculated by Siftwise. “not in filing / not available” = no source has it.")
     with st.expander("Check inputs (raw numbers behind each result)"):
         st.json({c["id"]: c["inputs"] for c in r["checks"]})
 
@@ -627,8 +628,8 @@ def compare_view(results):
 with tab_screen:
     # ---- 1. one simple input row ----
     c_t, c_e, c_b = st.columns([5, 3, 1.4], vertical_alignment="bottom")
-    tickers_raw = c_t.text_input("Tickers", key="tickers", placeholder="e.g. JNJ ABT TEVA",
-                                 help="Separated by commas. US companies use their SEC 10-K filings; foreign or OTC tickers (e.g. SDZNY) fall back to Yahoo Finance data.")
+    tickers_raw = c_t.text_input("Tickers or company names", key="tickers", placeholder="e.g. JNJ, apple, eli lilly",
+                                 help="Tickers or names, separated by commas, spaces or \"and\": e.g. `apple and microsoft`, `JNJ PFE`, `johnson & johnson, sandoz`. US companies use SEC 10-K filings; foreign ones (e.g. Sandoz) fall back to Yahoo Finance.")
     email = c_e.text_input("Your email", key="email", placeholder="you@example.com",
                            help="The SEC asks every data request to carry a contact email. It isn't stored anywhere.")
     run = c_b.button("Run screen", type="primary", width="stretch") or st.session_state.pop("autorun", False)
@@ -638,17 +639,21 @@ with tab_screen:
     if run:
         override = None if sector_choice.startswith("auto") else sector_choice
         results = []
-        # commas, spaces, ";", "+", "&", "and" or "и" all work: "jnj and pfe" == "JNJ, PFE"
-        tickers = list(dict.fromkeys(t.upper() for t in re.split(r"[,\s;+&]+", tickers_raw)
-                                     if t.strip() and t.lower() not in ("and", "и", "vs")))
-        use_demo = "DEMO" in tickers          # type DEMO to add two synthetic example companies (works offline)
-        tickers = [t for t in tickers if t != "DEMO"]
-        if not tickers and not use_demo:
-            st.error("Type at least one ticker, e.g. JNJ.")
-        elif tickers and not email:
+        # tickers or company names, separated by commas, spaces, "and", "и", "&" ...
+        use_demo = bool(re.search(r"\bdemo\b", tickers_raw, flags=re.I))   # DEMO adds two synthetic examples
+        raw_wo_demo = re.sub(r"\bdemo\b", " ", tickers_raw, flags=re.I).strip(" ,;")
+        tickers, notes = [], []
+        if not raw_wo_demo and not use_demo:
+            st.error("Type at least one ticker or company name, e.g. JNJ or apple.")
+        elif raw_wo_demo and not email:
             st.error("Add your email next to the tickers — the SEC blocks requests without a contact.")
-            tickers = []
-        ua = f"StockGate student project {email}"
+        elif raw_wo_demo:
+            try:
+                tickers, notes = resolve_input(raw_wo_demo, f"Siftwise student project {email}")
+            except Exception as e:
+                st.error(f"Couldn't read the SEC company list ({type(e).__name__}). Try again in a minute.")
+        st.session_state["match_notes"] = notes
+        ua = f"Siftwise student project {email}"
         with st.spinner("Pulling filings from SEC EDGAR…"):
             for t in tickers:
                 try:
@@ -671,7 +676,7 @@ with tab_screen:
             "<div class='sg-step'><div class='sg-num'>1</div><b>Type tickers</b>"
             "<span>One or several US-listed companies, e.g. JNJ, ABT.</span></div>"
             "<div class='sg-step'><div class='sg-num'>2</div><b>Run the screen</b>"
-            "<span>Stock Gate reads the last 5 annual reports (SEC, or Yahoo as a backup) and runs 11 checks.</span></div>"
+            "<span>Siftwise reads the last 5 annual reports (SEC, or Yahoo as a backup) and runs 11 checks.</span></div>"
             "<div class='sg-step'><div class='sg-num'>3</div><b>Read the verdict</b>"
             "<span>PASS, CONDITIONAL or FAIL, plus valuation and news. Compare several stocks in the Compare tab.</span></div>"
             "</div>", unsafe_allow_html=True)
@@ -679,6 +684,9 @@ with tab_screen:
     else:
         # ---- 2. verdict cards: the answer first ----
         st.markdown("#### Verdicts")
+        if st.session_state.get("match_notes"):
+            st.caption("Matched: " + " · ".join(st.session_state["match_notes"])
+                       + ". Not the company you meant? Type its ticker instead.")
         for row_start in range(0, len(results), 3):
             cols = st.columns(3)
             for col, r in zip(cols, results[row_start:row_start + 3]):
@@ -789,7 +797,7 @@ with tab_port:
     else:
         if not email:
             st.warning("Enter your email on the Screen tab so sectors can be looked up from SEC filings.")
-        ua = f"StockGate student project {email}" if email else None
+        ua = f"Siftwise student project {email}" if email else None
         tick = pf.by_ticker(holdings)
         sectors = {t: (sector_of(t, ua) if ua else "Fund / ETF / other") for t in tick.index if t != pf.CASH}
         view = pd.DataFrame({
@@ -861,7 +869,7 @@ with tab_port:
             if k == "Now":
                 continue
             bought = [t for t in sc[sc["scenario"] == k[0]]["ticker"].unique()]
-            gate = " · ".join(f"{t}: Stock Gate **{verdicts[t]}**" if t in verdicts else
+            gate = " · ".join(f"{t}: Siftwise **{verdicts[t]}**" if t in verdicts else
                               f"{t}: not screened yet (run it on the Screen tab)" for t in bought)
             st.markdown(f"**{k}** — {gate}")
             before = {f["subject"] for f in summaries["Now"][0]["flags"]}

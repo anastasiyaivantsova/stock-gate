@@ -1,5 +1,5 @@
 """Optional AI news brief: a neutral summary of recent headlines and 8-K filings,
-plus which Stock Gate checks the news could touch.
+plus which Siftwise checks the news could touch.
 
 It never predicts the price or says buy/sell. Works with either provider, chosen by whichever key is set:
     ANTHROPIC_API_KEY  -> Claude
@@ -35,7 +35,7 @@ Return JSON only, with this shape:
 Include at most 4 watch items, only for news that could plausibly affect those checks. If nothing qualifies,
 return an empty list. If the items say little, say so in the summary.
 
-Current Stock Gate result: {verdict}. {why}
+Current Siftwise result: {verdict}. {why}
 
 Headlines:
 {headlines}
