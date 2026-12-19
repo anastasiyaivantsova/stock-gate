@@ -40,7 +40,34 @@ The app pulls official 10-K data from SEC EDGAR and checks it against benchmarks
 
 **Your own thresholds.** Defaults live in `config/thresholds.json`, set by sector and posture. On the **Thresholds** tab, any user can type in their own values, only for the settings they care about, and save them as a named profile (`config/profiles/<name>.json`). An empty field falls back to the default. Every result shows which source a threshold came from ("Yellow posture" or "your setting"), and every logged run records the profile used.
 
+## Valuation and events
+
+Health checks answer "could this company get into trouble?". Two extra sections answer "is the price reasonable?" and "what's coming up?":
+
+- **Valuation**: price and market cap from Yahoo Finance, combined with 10-K numbers: P/E, EV/EBITDA, FCF yield.
+  Rough expected return = FCF yield + revenue growth (3-yr CAGR, capped at 6%). It is compared with a hurdle =
+  S&P 500 expected return (7%, an editable long-run assumption) + 2% single-stock premium + a posture premium (0/1/2%).
+  Result: ATTRACTIVE / FAIR / EXPENSIVE. This is a separate tag; it never changes the PASS/FAIL verdict.
+- **Events**: next earnings date, how the stock moved around the last 8 reports (2-day window), how often EPS beat
+  estimates, the latest headlines (Yahoo, falling back to Google News RSS) and the company's latest 8-K filings to the SEC with plain-English labels. It shows how big the swing usually is, not which way the next one will go.
+- **AI news brief (optional)**: with `ANTHROPIC_API_KEY` (Claude) or `GEMINI_API_KEY` (Gemini) set, a button writes a neutral 2-3 sentence summary of those headlines and filings, plus which Stock Gate checks the news could touch in the next 10-K. It is told not to predict prices or give buy/sell calls. No key, no brief.
+
+## Layout
+
+- **Screen**: verdict cards, then one company at a time: a one-line summary (health, valuation, next earnings,
+  data source) and four tabs: Checks · Valuation (with an editable peer comparison) · News & events · Data & sources.
+- **Compare**: every screened stock side by side, plus a shortlist of names that are both healthy and attractively valued.
+- **How it works** (top right): what each section shows and where the data comes from.
+
+## Backup data
+
+SEC filings come first. If a ticker has no SEC filings (foreign companies, OTC ADRs such as SDZNY), the screen runs
+on Yahoo Finance annual statements instead. If a 10-K is missing individual lines, only those cells are filled from
+Yahoo. Either way the *Data & sources* tab labels every number with where it came from.
+
 ## Data notes
+
+- Prices, earnings dates and headlines come from Yahoo Finance via `yfinance` (free, unofficial, may break). If it fails, the health screen still runs.
 
 - **Source.** All fundamentals come from the company's own 10-K filings on SEC EDGAR via the XBRL API. Each company page links to the actual 10-K, so any number can be checked by eye.
 - **Reported vs. estimated.** When a filing doesn't contain a line, Stock Gate estimates it and marks it with **≈**:

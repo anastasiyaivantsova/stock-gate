@@ -15,6 +15,10 @@ CONFIG_PATH = ROOT / "config" / "thresholds.json"
 PROFILES_DIR = ROOT / "config" / "profiles"
 
 
+SECTOR_LABELS = {"default": "Default", "healthcare": "Healthcare", "tech": "Technology",
+                 "consumer_staples": "Consumer staples", "energy": "Energy", "utilities": "Utilities"}
+
+
 class Config:
     def __init__(self, path=CONFIG_PATH, profile=None):
         with open(path) as f:
@@ -51,6 +55,25 @@ class Config:
         src = block if key in block else self.raw["sectors"]["default"]
         return src[key][posture]
 
+    VAL_KEYS = {"val_sp500_expected_return_pct": "sp500_expected_return_pct",
+                "val_single_stock_premium_pct": "single_stock_premium_pct",
+                "val_fair_band_pct": "fair_band_pct", "val_growth_cap_pct": "growth_cap_pct"}
+
+    def valuation(self):
+        """Valuation assumptions: config values, overridden by the user's profile (keys starting with 'val_')."""
+        v = json.loads(json.dumps(self.raw["valuation"]))
+        user = self.profile.get("values", {})
+        for pk, vk in self.VAL_KEYS.items():
+            if pk in user:
+                v[vk] = user[pk]
+        for posture in ("Green", "Yellow", "Red"):
+            if f"val_posture_premium_{posture}" in user:
+                v["posture_premium_pct"][posture] = user[f"val_posture_premium_{posture}"]
+        return v
+
+    def sectors(self):
+        return [s for s in self.raw["sectors"]]
+
     def keys(self):
         return list(self.raw["sectors"]["default"].keys()) + ["pass_max_flag_points", "conditional_max_flag_points"]
 
@@ -69,15 +92,28 @@ def _slug(name):
     return re.sub(r"[^A-Za-z0-9_-]+", "_", name.strip()).strip("_") or "profile"
 
 
+PRESET_PREFIX = "Preset: "
+
+
+def presets():
+    with open(CONFIG_PATH) as f:
+        return json.load(f).get("presets", {})
+
+
 def list_profiles():
-    if not PROFILES_DIR.exists():
-        return []
-    return sorted(p.stem for p in PROFILES_DIR.glob("*.json"))
+    """Built-in presets first, then the user's saved profiles."""
+    saved = sorted(p.stem for p in PROFILES_DIR.glob("*.json")) if PROFILES_DIR.exists() else []
+    return [PRESET_PREFIX + n for n in presets()] + saved
 
 
 def load_profile(name):
     if not name or name == "Default":
         return None
+    if name.startswith(PRESET_PREFIX):
+        vals = presets().get(name[len(PRESET_PREFIX):])
+        if vals is None:
+            return None
+        return {"name": name, "values": {k: v for k, v in vals.items() if not k.startswith("_")}}
     with open(PROFILES_DIR / f"{_slug(name)}.json") as f:
         return json.load(f)
 

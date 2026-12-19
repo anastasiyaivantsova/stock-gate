@@ -53,6 +53,7 @@ def company_profile(cik, user_agent):
         "sic": int(sic) if sic else None,
         "sic_description": d.get("sicDescription"),
         "annual_report_url": _latest_annual_url(cik, d),
+        "recent_8k": recent_8k(cik, d),
     }
 
 
@@ -64,3 +65,33 @@ def _latest_annual_url(cik, sub):
             acc = recent["accessionNumber"][i].replace("-", "")
             return f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc}/{recent['primaryDocument'][i]}"
     return None
+
+
+# What the common 8-K item numbers mean (SEC Form 8-K instructions).
+ITEMS_8K = {
+    "1.01": "New material agreement", "1.02": "Agreement terminated", "1.03": "Bankruptcy",
+    "2.01": "Acquisition or sale of assets", "2.02": "Earnings results", "2.03": "New debt",
+    "2.05": "Restructuring / exit costs", "2.06": "Impairment", "3.01": "Delisting notice",
+    "3.02": "Unregistered share sale", "4.01": "Auditor change", "4.02": "Restatement warning",
+    "5.02": "Executive or director change", "5.03": "Bylaws / charter change", "5.07": "Shareholder vote",
+    "7.01": "Investor presentation (Reg FD)", "8.01": "Other event", "9.01": "Exhibits",
+}
+RED_FLAG_ITEMS = {"1.03", "2.06", "3.01", "4.01", "4.02"}
+
+
+def recent_8k(cik, sub, limit=6):
+    """Latest 8-K filings: the company's own official announcements, with plain-English item labels."""
+    recent = sub.get("filings", {}).get("recent", {})
+    out = []
+    for i, form in enumerate(recent.get("form", [])):
+        if form != "8-K":
+            continue
+        codes = [c.strip() for c in (recent.get("items", [""] * (i + 1))[i] or "").split(",") if c.strip()]
+        labels = [ITEMS_8K.get(c, f"Item {c}") for c in codes if c != "9.01"]
+        acc = recent["accessionNumber"][i].replace("-", "")
+        out.append(dict(date=recent["filingDate"][i], items=labels or ["Exhibits only"],
+                        red_flag=any(c in RED_FLAG_ITEMS for c in codes),
+                        url=f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc}/{recent['primaryDocument'][i]}"))
+        if len(out) >= limit:
+            break
+    return out

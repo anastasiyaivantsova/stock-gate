@@ -1,5 +1,5 @@
 {
-  "config_version": "2026-12-14.v1",
+  "config_version": "2026-12-18.v2",
   "_note": "Thresholds by sector and posture. A sector block lists only what it changes; everything else comes from 'default'.",
   "postures": ["Green", "Yellow", "Red"],
   "sectors": {
@@ -24,7 +24,44 @@
     },
     "healthcare": {
       "dilution_max_pct": {"Green": 12.0, "Yellow": 10.0, "Red": 6.0}
+    },
+    "tech": {
+      "revenue_growth_sev1_pct": {"Green": 3.0, "Yellow": 3.0, "Red": 5.0},
+      "revenue_growth_sev2_pct": {"Green": -5.0, "Yellow": -5.0, "Red": 0.0},
+      "debt_to_equity_sev1": {"Green": 1.0, "Yellow": 0.8, "Red": 0.6},
+      "debt_to_equity_sev2": {"Green": 2.0, "Yellow": 1.5, "Red": 1.2}
+    },
+    "consumer_staples": {
+      "current_ratio_sev1": {"Green": 0.8, "Yellow": 0.9, "Red": 1.0},
+      "current_ratio_sev2": {"Green": 0.6, "Yellow": 0.7, "Red": 0.8},
+      "revenue_growth_sev1_pct": {"Green": -1.0, "Yellow": -1.0, "Red": 0.0},
+      "revenue_growth_sev2_pct": {"Green": -8.0, "Yellow": -8.0, "Red": -5.0},
+      "debt_to_equity_sev1": {"Green": 2.0, "Yellow": 1.75, "Red": 1.5},
+      "debt_to_equity_sev2": {"Green": 3.5, "Yellow": 3.0, "Red": 2.5}
+    },
+    "energy": {
+      "stress_revenue_cut_pct": {"Green": 20.0, "Yellow": 25.0, "Red": 30.0},
+      "stress_margin_cut_pp": {"Green": 3.0, "Yellow": 4.0, "Red": 5.0},
+      "revenue_growth_sev1_pct": {"Green": -5.0, "Yellow": -5.0, "Red": 0.0},
+      "revenue_growth_sev2_pct": {"Green": -20.0, "Yellow": -20.0, "Red": -15.0}
+    },
+    "utilities": {
+      "altman_zpp_min": {"Green": 0.8, "Yellow": 1.0, "Red": 1.2},
+      "interest_coverage_min": {"Green": 1.5, "Yellow": 1.75, "Red": 2.25},
+      "current_ratio_sev1": {"Green": 0.7, "Yellow": 0.8, "Red": 0.9},
+      "current_ratio_sev2": {"Green": 0.5, "Yellow": 0.6, "Red": 0.7},
+      "revenue_growth_sev1_pct": {"Green": -2.0, "Yellow": -2.0, "Red": 0.0},
+      "debt_to_equity_sev1": {"Green": 2.0, "Yellow": 1.75, "Red": 1.5},
+      "debt_to_equity_sev2": {"Green": 3.5, "Yellow": 3.0, "Red": 2.5}
     }
+  },
+  "sector_notes": {
+    "default": "Base rules for any company.",
+    "healthcare": "Allows a bit more share dilution: drug developers often raise money by issuing shares.",
+    "tech": "Expects growth (flat revenue is a warning) and less debt: software companies rarely need much.",
+    "consumer_staples": "Accepts lower liquidity and more debt: steady cash flows (KO, PG) let them run lean.",
+    "energy": "Harsher stress test and more tolerance for revenue swings: oil and gas prices move a lot.",
+    "utilities": "Accepts high debt and low liquidity: regulated, predictable revenue funds big plants. Altman's score fits them poorly, so its bar is lower."
   },
   "decision": {
     "pass_max_flag_points": 2,
@@ -39,6 +76,49 @@
     "yellow_at_warnings": 1,
     "red_at_warnings": 3
   },
+  "valuation": {
+    "_note": "Rough expected return = FCF yield + revenue growth (3-yr CAGR, capped). Hurdle = S&P 500 expected return + single-stock premium + posture premium. All values editable; they are assumptions, not forecasts.",
+    "sp500_expected_return_pct": 7.0,
+    "single_stock_premium_pct": 2.0,
+    "posture_premium_pct": {"Green": 0.0, "Yellow": 1.0, "Red": 2.0},
+    "growth_cap_pct": 6.0,
+    "growth_floor_pct": -3.0,
+    "fair_band_pct": 2.0
+  },
+  "presets": {
+    "Conservative": {
+      "_about": "Stricter everywhere: for people who want only financially sturdy companies.",
+      "altman_zpp_min": 1.8,
+      "interest_coverage_min": 4.0,
+      "neg_fcf_years_kill": 2,
+      "dilution_max_pct": 4.0,
+      "stress_revenue_cut_pct": 20.0,
+      "stress_margin_cut_pp": 4.0,
+      "stress_coverage_min": 1.5,
+      "piotroski_sev1_max": 6,
+      "piotroski_sev2_max": 4,
+      "current_ratio_sev1": 1.3,
+      "current_ratio_sev2": 1.0,
+      "debt_to_equity_sev1": 0.8,
+      "debt_to_equity_sev2": 1.5,
+      "pass_max_flag_points": 1,
+      "conditional_max_flag_points": 3
+    },
+    "Growth-friendly": {
+      "_about": "Tolerates losses, cash burn and dilution if revenue grows fast: for biotech and young tech.",
+      "altman_zpp_min": 0.5,
+      "interest_coverage_min": 1.0,
+      "neg_fcf_years_kill": 5,
+      "dilution_max_pct": 15.0,
+      "stress_coverage_min": 0.8,
+      "piotroski_sev1_max": 4,
+      "piotroski_sev2_max": 2,
+      "revenue_growth_sev1_pct": 10.0,
+      "revenue_growth_sev2_pct": 0.0,
+      "accruals_sev1_pct": 8.0,
+      "accruals_sev2_pct": 15.0
+    }
+  },
   "sector_sic_ranges": {
     "healthcare": [
       [2830, 2836],
@@ -48,11 +128,31 @@
     ],
     "financials": [
       [6000, 6799]
+    ],
+    "tech": [
+      [3570, 3579],
+      [3660, 3679],
+      [7370, 7379]
+    ],
+    "consumer_staples": [
+      [2000, 2111],
+      [2840, 2844],
+      [5400, 5499],
+      [5331, 5331],
+      [5912, 5912]
+    ],
+    "energy": [
+      [1300, 1389],
+      [2900, 2999]
+    ],
+    "utilities": [
+      [4900, 4949],
+      [4950, 4991]
     ]
   },
   "roadmap": [
     "Financials (banks/insurers) are out of scope for v1: Altman and coverage tests don't fit their balance sheets.",
-    "Public-market hurdle (stock expected return vs. S&P forward return) is not built yet."
+    "Peer groups cover the biggest industries; edit config/peers.json to add more."
   ],
   "help": {
     "altman_zpp_min": ["Knockout", "Altman Z'' minimum", "Bankruptcy-risk score from the balance sheet. Below ~1.1 = distress zone in Altman's research. Higher = stricter."],

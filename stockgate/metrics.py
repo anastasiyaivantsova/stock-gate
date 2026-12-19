@@ -53,6 +53,15 @@ TAGS = {
         "LongTermDebtAndFinanceLeasesNoncurrent", "LongTermNotesAndLoans", "LongTermDebt",
         "SeniorNotesNoncurrent", "SeniorNotes",
     ], "instant"),
+    "cash": ("us-gaap", [
+        "CashAndCashEquivalentsAtCarryingValue",
+        "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+        "CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations",
+    ], "instant"),
+    "dep_amort": ("us-gaap", [
+        "DepreciationDepletionAndAmortization", "DepreciationAndAmortization",
+        "DepreciationAmortizationAndAccretionNet", "Depreciation",
+    ], "flow"),
 }
 
 ANNUAL_FORMS = {"10-K", "10-K/A", "20-F", "40-F"}
@@ -116,6 +125,12 @@ def annual_table(facts, years=5):
     sources = {item: (f"10-K: {src[item][latest]}" if latest in src[item] else "not in filing")
                for item in TAGS}
 
+    return derive(df, sources)
+
+
+def derive(df, sources):
+    """Fill derived items (gross profit, liabilities, EBIT proxy, FCF) and attach sources. Shared with the Yahoo fallback."""
+    latest = df.index[-1] if len(df) else None
     # derived items (only when inputs exist)
     gp_missing = df["gross_profit"].isna() & df["revenue"].notna() & df["cost_of_revenue"].notna()
     df.loc[gp_missing, "gross_profit"] = df["revenue"] - df["cost_of_revenue"]

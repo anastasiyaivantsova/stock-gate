@@ -54,6 +54,38 @@ HYPE = _facts({
 })
 
 DEMO = {
-    "SOLID (demo)": ({"name": "Solid Health Co — SYNTHETIC", "sic": 2834, "sic_description": "Pharmaceutical Preparations"}, SOLID),
-    "HYPE (demo)": ({"name": "Hype Bio Inc — SYNTHETIC", "sic": 2836, "sic_description": "Biological Products"}, HYPE),
+    "SOLID (demo)": ({"name": "Solid Health Co — SYNTHETIC", "sic": 2834, "sic_description": "Pharmaceutical Preparations",
+                      "market": {"price": 120.0, "market_cap": 115e9, "currency": "USD", "as_of": "demo", "source": "SYNTHETIC"}}, SOLID),
+    "HYPE (demo)": ({"name": "Hype Bio Inc — SYNTHETIC", "sic": 2836, "sic_description": "Biological Products",
+                     "market": {"price": 25.0, "market_cap": 9e9, "currency": "USD", "as_of": "demo", "source": "SYNTHETIC"}}, HYPE),
 }
+
+
+def _demo_events(seed_moves, beats, next_in_days):
+    """Synthetic earnings history: quarterly reports with given price moves."""
+    from datetime import date, timedelta
+    today = date.today()
+    prices, earnings, price = [], [], 100.0
+    d = today - timedelta(days=8 * 91 + 30)
+    report_days = [today - timedelta(days=91 * k + 5) for k in range(8, 0, -1)]
+    moves = dict(zip(report_days, seed_moves))
+    while d < today:
+        if d.weekday() < 5:
+            prices.append(dict(date=d.isoformat(), close=round(price, 2)))
+        nxt = d + timedelta(days=1)
+        d = nxt
+        if (d - timedelta(days=1)) in moves:
+            price *= 1 + moves[d - timedelta(days=1)] / 100
+    for rd, b in zip(report_days, beats):
+        earnings.append(dict(date=rd.isoformat(), eps_estimate=1.0, eps_actual=1.05 if b else 0.9,
+                             surprise_pct=5.0 if b else -10.0))
+    nxt = (today + timedelta(days=next_in_days)).isoformat()
+    news = [dict(title="SYNTHETIC headline: demo company updates guidance", url="https://example.com",
+                 publisher="Demo", published=today.isoformat())]
+    return dict(next_earnings=nxt, earnings=earnings, prices=prices, news=news, errors=[], as_of="demo")
+
+
+DEMO["SOLID (demo)"][0]["events_raw"] = _demo_events([2.1, -1.5, 3.0, 1.2, -2.4, 1.8, 0.9, 2.6],
+                                                     [1, 1, 1, 0, 1, 1, 1, 1], 40)
+DEMO["HYPE (demo)"][0]["events_raw"] = _demo_events([-14.0, 9.5, -22.0, 12.0, -8.0, 18.5, -11.0, 7.5],
+                                                    [0, 1, 0, 0, 1, 0, 0, 1], 9)
